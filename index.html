@@ -386,12 +386,34 @@
   });
 
   var API = 'https://script.google.com/macros/s/AKfycbxBK2V7X4jCM-3Gi5q2S8G_gLeg1Hng7KgZeUkfwCEiXvA6JyLs_eNvOOePXO7pdlo8/exec';
+  // إرسال مع إعادة محاولة تلقائية عند الضغط أو انقطاع النت (لحد 3 مرات)
+  var BUSY = /ضغط على النظام|تعذر الإرسال|Too many|simultaneous/i;
+  function postOnce(d){
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 60000);
+    return fetch(API, { method: 'POST', body: JSON.stringify(d), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ return r.text(); })
+      .then(function(txt){ clearTimeout(t); try { return JSON.parse(txt); } catch (e) { return { ok: false, retry: true }; } })
+      .catch(function(){ clearTimeout(t); return { ok: false, retry: true }; });
+  }
   function send(d, cb){
-    var done = false, timer = setTimeout(function(){ if (!done) { done = true; cb({ok:false, msg:'الإرسال تأخر كثيراً، تأكد من الإنترنت وحاول مرة أخرى'}); } }, 90000);
-    fetch(API, { method: 'POST', body: JSON.stringify(d), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', credentials: 'omit' })
-      .then(function(r){ return r.json(); })
-      .then(function(res){ if (!done) { done = true; clearTimeout(timer); cb(res); } })
-      .catch(function(){ if (!done) { done = true; clearTimeout(timer); cb({ok:false, msg:'تعذر الإرسال، تأكد من الإنترنت وحاول مرة أخرى'}); } });
+    var delays = [3000, 7000, 12000], attempt = 0;
+    (function go(){
+      postOnce(d).then(function(res){
+        if (res && res.ok) return cb(res);
+        // إذا انحفظ بالمحاولة السابقة بس الرد ما وصل، نعتبره نجاح
+        if (attempt > 0 && res && /رقم الهاتف هذا مسجل مسبقاً/.test(res.msg || '')) return cb({ ok: true, id: 'محفوظ' });
+        var canRetry = res && (res.retry || BUSY.test(res.msg || ''));
+        if (canRetry && attempt < delays.length) {
+          var wait = delays[attempt] + Math.floor(Math.random() * 2000);
+          attempt++;
+          btn.innerHTML = '<span class="spin"></span>الضغط عالي، جاري إعادة المحاولة (' + attempt + ' من ' + delays.length + ')…';
+          return setTimeout(go, wait);
+        }
+        cb(res && res.msg ? res : { ok: false, msg: 'تعذر الإرسال بسبب الضغط أو النت. معلوماتك بعدها بالصفحة، اضغط إرسال مرة ثانية بعد دقيقة.' });
+      });
+    })();
   }
 
   function el(tag, cls, text){ var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
