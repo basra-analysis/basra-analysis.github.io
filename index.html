@@ -69,7 +69,7 @@
   .up.done{border-style:solid; border-color:var(--green)}
   .up.done .name{color:var(--green); font-weight:500}
 
-  .acc{display:grid; grid-template-columns:150px 1fr; gap:10px}
+  .opt-l{font-weight:400; color:var(--muted); font-size:14px}
   .why{margin-top:14px; padding:14px 16px; border-radius:var(--r); background:#eaf3f3; border:1px solid #cfe2e1; font-size:15px; line-height:1.9; color:#22393c}
   .why p{margin:0 0 4px; font-weight:600; color:var(--ink)}
   .why ul{margin:0; padding-right:18px}
@@ -107,7 +107,7 @@
     .top h1{font-size:26px}
     .card{margin:-44px 10px 0; border-radius:14px}
     form{padding:6px 16px 26px}
-    .grid, .acc{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
     .opts.three{grid-template-columns:1fr}
     .receipt{padding:28px 16px}
   }
@@ -218,16 +218,16 @@
         <p>لماذا نطلب حسابك؟</p>
         <ul>
           <li>ننشر مناشدات على فيسبوك وإنستغرام، وقوتها بعدد المتفاعلين معها.</li>
-          <li>كل من يتفاعل مع منشوراتنا من الحساب الذي يكتبه هنا <b>يُحتسب تفاعله نقاطاً في سجله</b>.</li>
+          <li>كل من يتفاعل مع منشوراتنا من الحسابات التي يكتبها هنا <b>يُحتسب تفاعله نقاطاً في سجله</b>.</li>
           <li>التفاعل يمنحك <b>الأولوية في الإضافة إلى السجل (ملف Excel)</b>، ونقاطك تبقى محفوظة باسمك.</li>
         </ul>
       </div>
-      <label class="f" for="acc">المنصة والحساب<span class="req">*</span></label>
-      <div class="acc">
-        <select class="in" id="platform"><option value="إنستغرام">إنستغرام</option><option value="فيسبوك">فيسبوك</option></select>
-        <input class="in ltr" id="acc" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@username">
-      </div>
-      <div class="hint" id="accHint">اكتب اسم المستخدم كما يظهر في حسابك، مثل ali_99@</div>
+      <label class="f" for="ig">يوزر الإنستغرام<span class="req">*</span></label>
+      <input class="in ltr" id="ig" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@username">
+      <div class="hint">اكتب اسم المستخدم كما يظهر في حسابك، مثل ali_99@</div>
+      <label class="f" for="fb">رابط حساب الفيسبوك <span class="opt-l">(اختياري)</span></label>
+      <input class="in ltr" id="fb" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://facebook.com/your.name">
+      <div class="hint">افتح ملفك الشخصي، اضغط النقاط الثلاث، ثم "نسخ رابط الملف الشخصي" والصقه هنا</div>
     </section>
 
     <label class="pledge" id="pledgeBox"><input type="checkbox" id="pledge"><span>أتعهد بأن جميع المعلومات والمستمسكات المرفقة صحيحة ومطابقة لوثائقي الرسمية، وأتحمل المسؤولية إن ثبت خلاف ذلك.</span></label>
@@ -294,13 +294,6 @@
     if (t.name === 'gender') document.getElementById('genderBox').classList.remove('bad');
     if (t.name === 'gdoc') document.getElementById('gdocBox').classList.remove('bad');
     if (t.id === 'pledge') document.getElementById('pledgeBox').classList.remove('bad');
-    if (t.id === 'platform') {
-      var fb = t.value === 'فيسبوك', a = document.getElementById('acc');
-      a.placeholder = fb ? 'https://facebook.com/your.name' : '@username';
-      document.getElementById('accHint').textContent = fb
-        ? 'افتح ملفك الشخصي، اضغط النقاط الثلاث، ثم "نسخ رابط الملف الشخصي" والصقه هنا'
-        : 'اكتب اسم المستخدم كما يظهر في حسابك، مثل ali_99@';
-    }
     if (t.classList) t.classList.remove('bad');
   });
   f.addEventListener('input', function(e){ e.target.classList.remove('bad'); });
@@ -322,7 +315,7 @@
       year: s === 'متخرج' ? val('gyear') : (s === 'مقبل على التخرج' ? val('eyear') : ''),
       stage: s === 'طالب' ? val('stage') : '',
       docType: '', doc: null,
-      area: val('area'), phone: toLatin(val('phone')), platform: val('platform'), acc: val('acc')
+      area: val('area'), phone: toLatin(val('phone')), ig: val('ig'), fb: val('fb')
     };
 
     if (words(d.name) < 4) return fail('اكتب الاسم الرباعي كاملاً', 'name');
@@ -345,8 +338,8 @@
     if (s === 'طالب' && !d.stage) return fail('اختر المرحلة الدراسية', 'stage');
     if (!d.area) return fail('اكتب منطقة السكن', 'area');
     if (d.phone.replace(/\D/g, '').length < 10) return fail('رقم الهاتف غير صحيح، مثال: 07701234567', 'phone');
-    if (!d.acc) return fail('أدخل حساب الإنستغرام أو الفيسبوك', 'acc');
-    if (d.platform === 'فيسبوك' && !/facebook\.com|fb\.com/i.test(d.acc)) return fail('الصق رابط الملف الشخصي كاملاً (يحتوي على facebook.com)', 'acc');
+    if (!/^@?[A-Za-z0-9._]{1,30}$/.test(d.ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, ''))) return fail('اكتب يوزر الإنستغرام بشكل صحيح، مثل ali_99@', 'ig');
+    if (d.fb && !/facebook\.com|fb\.com/i.test(d.fb)) return fail('رابط الفيسبوك لازم يكون رابط الملف الشخصي كاملاً، أو اتركه فارغاً', 'fb');
     if (!document.getElementById('pledge').checked) return fail('وافق على التعهد قبل الإرسال', 'pledgeBox');
 
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span>جاري الإرسال، لا تغلق الصفحة';
@@ -377,7 +370,7 @@
     var t = el('div', 'ticket'), idrow = el('div', 'idrow');
     idrow.appendChild(el('span', null, 'رقم العضوية')); idrow.appendChild(el('b', null, res.id)); t.appendChild(idrow);
     var dl = el('dl');
-    [['الاسم', d.name], ['الحالة الدراسية', d.status], ['السكن', d.area], ['حساب التفاعل', d.platform]].forEach(function(r){
+    [['الاسم', d.name], ['الحالة الدراسية', d.status], ['السكن', d.area], ['الإنستغرام', '@' + d.ig.replace(/^@+/, '')]].forEach(function(r){
       var row = el('div'); row.appendChild(el('dt', null, r[0])); row.appendChild(el('dd', null, r[1])); dl.appendChild(row);
     });
     t.appendChild(dl); box.appendChild(t);
