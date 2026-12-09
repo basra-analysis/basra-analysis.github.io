@@ -70,6 +70,13 @@
   .up.done .name{color:var(--green); font-weight:500}
 
   .opt-l{font-weight:400; color:var(--muted); font-size:14px}
+  .ig-row{display:flex; gap:8px; margin-top:8px}
+  .ig-row .in{flex:1}
+  .ig-del{flex:none; width:46px; border:1.5px solid var(--line); border-radius:var(--r); background:#fff; color:var(--muted); font:inherit; font-size:20px; cursor:pointer}
+  .ig-del:hover{border-color:var(--red); color:var(--red)}
+  .add-ig{margin-top:10px; padding:9px 14px; border:1.5px dashed #b9cacb; border-radius:var(--r); background:#fff; color:var(--ink); font:inherit; font-size:14.5px; font-weight:500; cursor:pointer}
+  .add-ig:hover{border-color:var(--ink-2)}
+  .add-ig[hidden]{display:none}
   .why{margin-top:14px; padding:14px 16px; border-radius:var(--r); background:#eaf3f3; border:1px solid #cfe2e1; font-size:15px; line-height:1.9; color:#22393c}
   .why p{margin:0 0 4px; font-weight:600; color:var(--ink)}
   .why ul{margin:0; padding-right:18px}
@@ -224,7 +231,9 @@
       </div>
       <label class="f" for="ig">يوزر الإنستغرام<span class="req">*</span></label>
       <input class="in ltr" id="ig" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@username">
-      <div class="hint">اكتب اسم المستخدم كما يظهر في حسابك، مثل ali_99@</div>
+      <div id="igMore"></div>
+      <button type="button" class="add-ig" id="addIg">+ إضافة حساب إنستغرام آخر</button>
+      <div class="hint">اكتب اسم المستخدم كما يظهر في حسابك، مثل ali_99@. إذا عندك أكثر من حساب تكدر تضيف لحد 3 حسابات.</div>
       <label class="f" for="fb">رابط حساب الفيسبوك <span class="opt-l">(اختياري)</span></label>
       <input class="in ltr" id="fb" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://facebook.com/your.name">
       <div class="hint">افتح ملفك الشخصي، اضغط النقاط الثلاث، ثم "نسخ رابط الملف الشخصي" والصقه هنا</div>
@@ -281,6 +290,23 @@
     });
   });
 
+  /* حسابات إنستغرام إضافية (لحد 3) */
+  var MAX_IG = 3, igMore = document.getElementById('igMore'), addIg = document.getElementById('addIg');
+  function igCount(){ return 1 + igMore.querySelectorAll('.ig-row').length; }
+  function syncAdd(){ addIg.hidden = igCount() >= MAX_IG; }
+  addIg.addEventListener('click', function(){
+    if (igCount() >= MAX_IG) return;
+    var row = document.createElement('div'); row.className = 'ig-row';
+    var inp = document.createElement('input'); inp.className = 'in ltr ig-extra'; inp.placeholder = '@username';
+    inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false;
+    inp.id = 'ig' + Date.now();
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'ig-del'; del.textContent = '×';
+    del.setAttribute('aria-label', 'حذف هذا الحساب');
+    del.addEventListener('click', function(){ row.remove(); syncAdd(); });
+    row.appendChild(inp); row.appendChild(del); igMore.appendChild(row);
+    inp.focus(); syncAdd();
+  });
+
   function val(n){ var el = document.getElementById(n); return el ? (el.value || '').trim() : ''; }
   function radio(n){ var c = f.querySelector('input[name=' + n + ']:checked'); return c ? c.value : ''; }
 
@@ -315,7 +341,7 @@
       year: s === 'متخرج' ? val('gyear') : (s === 'مقبل على التخرج' ? val('eyear') : ''),
       stage: s === 'طالب' ? val('stage') : '',
       docType: '', doc: null,
-      area: val('area'), phone: toLatin(val('phone')), ig: val('ig'), fb: val('fb')
+      area: val('area'), phone: toLatin(val('phone')), ig: val('ig'), igs: [], fb: val('fb')
     };
 
     if (words(d.name) < 4) return fail('اكتب الاسم الرباعي كاملاً', 'name');
@@ -338,7 +364,16 @@
     if (s === 'طالب' && !d.stage) return fail('اختر المرحلة الدراسية', 'stage');
     if (!d.area) return fail('اكتب منطقة السكن', 'area');
     if (d.phone.replace(/\D/g, '').length < 10) return fail('رقم الهاتف غير صحيح، مثال: 07701234567', 'phone');
-    if (!/^@?[A-Za-z0-9._]{1,30}$/.test(d.ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, ''))) return fail('اكتب يوزر الإنستغرام بشكل صحيح، مثل ali_99@', 'ig');
+    function igOk(x){ return /^@?[A-Za-z0-9._]{1,30}$/.test(x.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '')); }
+    if (!igOk(d.ig)) return fail('اكتب يوزر الإنستغرام بشكل صحيح، مثل ali_99@', 'ig');
+    d.igs = [d.ig];
+    var extras = igMore.querySelectorAll('.ig-extra');
+    for (var i = 0; i < extras.length; i++) {
+      var x = (extras[i].value || '').trim();
+      if (!x) continue;
+      if (!igOk(x)) return fail('اكتب يوزر الإنستغرام الإضافي بشكل صحيح أو احذفه', extras[i].id);
+      d.igs.push(x);
+    }
     if (d.fb && !/facebook\.com|fb\.com/i.test(d.fb)) return fail('رابط الفيسبوك لازم يكون رابط الملف الشخصي كاملاً، أو اتركه فارغاً', 'fb');
     if (!document.getElementById('pledge').checked) return fail('وافق على التعهد قبل الإرسال', 'pledgeBox');
 
@@ -370,7 +405,7 @@
     var t = el('div', 'ticket'), idrow = el('div', 'idrow');
     idrow.appendChild(el('span', null, 'رقم العضوية')); idrow.appendChild(el('b', null, res.id)); t.appendChild(idrow);
     var dl = el('dl');
-    [['الاسم', d.name], ['الحالة الدراسية', d.status], ['السكن', d.area], ['الإنستغرام', '@' + d.ig.replace(/^@+/, '')]].forEach(function(r){
+    [['الاسم', d.name], ['الحالة الدراسية', d.status], ['السكن', d.area], ['الإنستغرام', d.igs.map(function(x){ return '@' + x.replace(/^@+/, ''); }).join('، ')]].forEach(function(r){
       var row = el('div'); row.appendChild(el('dt', null, r[0])); row.appendChild(el('dd', null, r[1])); dl.appendChild(row);
     });
     t.appendChild(dl); box.appendChild(t);
