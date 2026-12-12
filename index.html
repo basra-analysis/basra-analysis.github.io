@@ -248,6 +248,19 @@
 <p class="foot">قسم التحليلات المرضية، كلية العلوم، البصرة</p>
 
 <script>
+// إغلاق التقديم: السبت 12/12/2026 الساعة 8:00 مساءً بتوقيت بغداد
+(function(){
+  var CLOSE_AT = Date.parse('2026-12-12T20:00:00+03:00');
+  function closeForm(){
+    var card = document.getElementById('card'); if (!card) return;
+    card.innerHTML = '<div class="receipt"><h2>انتهى التقديم</h2><p class="lead">تم إغلاق الاستمارة يوم 12/12/2026 الساعة 8 مساءً. شكراً لكل من سجّل.</p></div>';
+    window.scrollTo(0, 0);
+  }
+  if (Date.now() >= CLOSE_AT) { window.FORM_CLOSED = true; document.addEventListener('DOMContentLoaded', closeForm); if (document.readyState !== 'loading') closeForm(); }
+  else setTimeout(function(){ window.FORM_CLOSED = true; closeForm(); }, CLOSE_AT - Date.now());
+})();
+</script>
+<script>
 (function(){
   var f = document.getElementById('f'), errBox = document.getElementById('err'), btn = document.getElementById('btn');
   var Y = new Date().getFullYear();
